@@ -3,7 +3,7 @@
     <header class="header">
       <div class="controls">
         <SearchDropdown
-          :links="store.links"
+          :links="searchableLinks"
           @select="handleQuickSelect"
           @search="handleSearch"
           class="search"
@@ -187,6 +187,11 @@ const filteredLinks = computed(() => {
            link.group.toLowerCase().includes(q)
   })
 })
+
+// 搜索下拉框的数据源：始终排除隐藏项（不受"显示隐藏项"开关影响）
+const searchableLinks = computed(() =>
+  store.linksWithHidden.filter(link => !link.hidden)
+)
 
 // 筛选后的分组
 const filteredGroups = computed(() => {
