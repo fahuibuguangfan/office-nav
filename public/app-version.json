@@ -1,14 +1,18 @@
 {
-  "version": "1.2.18",
-  "release_date": "2026-12-02",
+  "version": "1.2.19",
+  "release_date": "2026-12-09",
   "download_url": {
-    "windows": "https://github.com/fahuibuguangfan/office-nav/releases/download/v1.2.18/_1.2.18_x64-setup.exe",
-    "macos": "https://github.com/fahuibuguangfan/office-nav/releases/download/v1.2.18/_1.2.18_aarch64.dmg",
-    "linux": "https://github.com/fahuibuguangfan/office-nav/releases/download/v1.2.18/_1.2.18_amd64.AppImage"
+    "windows": "https://github.com/fahuibuguangfan/office-nav/releases/download/v1.2.19/_1.2.19_x64-setup.exe",
+    "macos": "https://github.com/fahuibuguangfan/office-nav/releases/download/v1.2.19/_1.2.19_aarch64.dmg",
+    "linux": "https://github.com/fahuibuguangfan/office-nav/releases/download/v1.2.19/_1.2.19_amd64.AppImage"
   },
   "update_log": [
-    "## 修复",
-    "- 搜索下拉框不再显示已隐藏的服务项，数据源改为基于隐藏状态过滤，且不受「显示隐藏项」开关影响"
+    "## 新增",
+    "- 窗口聚焦时自动聚焦搜索框，软件激活后可直接输入搜索",
+    "## 优化",
+    "- 失焦时自动收起搜索下拉框，避免后台状态下误显示",
+    "- 用户正在弹窗或其它输入框填写时不再抢占焦点，避免打断输入",
+    "- 搜索框聚焦且无输入内容时不再展开空下拉框"
   ],
   "force_update": false
 }
