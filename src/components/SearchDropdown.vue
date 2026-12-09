@@ -1,13 +1,14 @@
 <template>
   <div class="search-dropdown" ref="dropdownRef">
     <a-input
+      ref="inputRef"
       v-model:value="searchQuery"
       placeholder="搜索服务（支持拼音）"
       class="search-input"
       allow-clear
       @input="handleInput"
       @keydown="handleKeydown"
-      @focus="showDropdown = true"
+      @focus="handleInputFocus"
     >
       <template #prefix>
         <SearchOutlined />
@@ -52,10 +53,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { SearchOutlined, CopyOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { NavLink } from '../api/data'
 import { pinyinMatch, smartHighlight } from '../utils/pinyin'
 import NoteModal from './NoteModal.vue'
@@ -72,6 +74,7 @@ const emit = defineEmits<{
 }>()
 
 const dropdownRef = ref<HTMLElement>()
+const inputRef = ref<any>()
 const searchQuery = ref('')
 const showDropdown = ref(false)
 const activeIndex = ref(0)
@@ -107,6 +110,13 @@ function handleInput() {
   showDropdown.value = true
   // 实时触发搜索事件，同步到主列表
   emit('search', searchQuery.value)
+}
+
+// 聚焦处理：有输入内容时展开下拉（窗口自动聚焦不会误展开空下拉）
+function handleInputFocus() {
+  if (searchQuery.value.trim()) {
+    showDropdown.value = true
+  }
 }
 
 // 键盘控制
@@ -192,12 +202,60 @@ function handleClickOutside(e: MouseEvent) {
   }
 }
 
+const cleanupFns: Array<() => void> = []
+
+// 聚焦搜索框；用户正在弹窗或其它输入框里填写时让位，避免打断输入
+function focusInput() {
+  const active = document.activeElement as HTMLElement | null
+  if (active && active !== document.body) {
+    const isEditable =
+      active instanceof HTMLInputElement ||
+      active instanceof HTMLTextAreaElement ||
+      active.isContentEditable
+    if (isEditable || active.closest('.ant-modal, .ant-dropdown')) {
+      return
+    }
+  }
+  inputRef.value?.focus()
+}
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+
+  // 窗口聚焦时自动聚焦搜索框（软件激活 = 即刻可搜索）
+  let disposed = false
+  let unlistenFocus: (() => void) | null = null
+
+  getCurrentWindow().onFocusChanged(({ payload: focused }) => {
+    if (focused) {
+      focusInput()
+    } else {
+      // 失焦时收起下拉，避免后台状态下误显示
+      showDropdown.value = false
+    }
+  }).then(fn => {
+    if (disposed) fn()
+    else unlistenFocus = fn
+  }).catch(() => {
+    // 非 Tauri 环境（浏览器预览）无窗口事件，忽略
+  })
+
+  // 兜底：页面本身获得焦点时（如开发模式浏览器预览）也聚焦
+  window.addEventListener('focus', focusInput)
+
+  // 首次挂载（启动即处于聚焦态）也聚焦搜索框
+  nextTick(() => focusInput())
+
+  cleanupFns.push(() => {
+    disposed = true
+    unlistenFocus?.()
+    window.removeEventListener('focus', focusInput)
+  })
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
+  cleanupFns.forEach(fn => fn())
 })
 
 // 监听结果变化，重置选中索引
